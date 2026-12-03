@@ -6,6 +6,7 @@
 #include "QMEC/Scene/Components/ColliderComponent.h"
 #include "QMEC/Scene/Components/TransformComponent.h"
 #include "QMEC/Scene/Components/RigidBodyComponent.h"
+#include "QMEC/Jobs/JobSystem.h"
 #include "QMEC/Physics/Solver/ContactSolver.h"
 
 namespace qmec::physics {
@@ -13,7 +14,7 @@ namespace qmec::physics {
     class PhysicsWorld
     {
     public:
-        PhysicsWorld(Registry& registry, float deltaTime = 1.0f / 60.0f, Vec3 gravity = {0,-9.8f,0}) : fixedDeltaTime(deltaTime), gravity_(gravity), registry_(registry)
+        PhysicsWorld(Registry& registry, float deltaTime = 1.0f / 60.0f, Vec3 gravity = {0,-9.8f,0}) : fixedDeltaTime(deltaTime), gravity_(gravity), registry_(registry), jobSystem_(0)
         {
 
         }
@@ -36,6 +37,7 @@ namespace qmec::physics {
         float accumulator = 0.0f;
         Vec3 gravity_{};
         void step(float frameDt);
+        qmec::core::JobSystem jobSystem_;
         Registry& registry_;
         BroadPhase broadPhase_;
         NarrowPhase narrowPhase_;

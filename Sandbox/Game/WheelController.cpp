@@ -12,11 +12,10 @@
 #include <cmath>
 #include <limits>
 #include <variant>
-#include <iostream>
 
 namespace qmec::game
 {
-    void WheelController::Initialize(const ScriptContext& context,Entity WheelEntity,Entity chasisentity)
+    void WheelController::Initialize(const ScriptContext& context, Entity WheelEntity, Entity chasisentity)
     {
         wheelEntity = WheelEntity;
         scene = &context.scene;
@@ -29,15 +28,15 @@ namespace qmec::game
 
         constexpr float minimumRadius = 1.0e-5f;
 
-         safeRadius = (std::max)(radius, minimumRadius);
-         grip = (std::max)(0.0f, grip);
+        safeRadius = (std::max)(radius, minimumRadius);
+        grip = (std::max)(0.0f, grip);
         initialRotation = wheelTransform_->rotation;
         wheelSpinAngle_ = 0.0f;
         if (!RefreshColliderState())
         {
             __debugbreak();
         }
-            
+
     }
 
     void WheelController::UpdateInertiaRotation(float deltaTime, float vehicleSpeed)
@@ -55,7 +54,7 @@ namespace qmec::game
 
     bool WheelController::RefreshColliderState() noexcept
     {
-   
+
         worldPosition = {};
         axleAxis = { 0.0f, 1.0f, 0.0f };
         radius = 0.0f;
@@ -92,15 +91,15 @@ namespace qmec::game
         const Vec3 localY = world.TransformDirection({ 0.0f, 1.0f, 0.0f });
         const Vec3 localZ = world.TransformDirection({ 0.0f, 0.0f, 1.0f });
 
-        worldPosition = world.TransformDirection(cylinder->centre) +scene->GetWorldPosition(wheelEntity);
+        worldPosition = world.TransformDirection(cylinder->centre) + scene->GetWorldPosition(wheelEntity);
 
         axleAxis = localY.Normalized();
 
-        radius = std::abs(cylinder->radius) *(std::max)(localX.Length(), localZ.Length());
+        radius = std::abs(cylinder->radius) * (std::max)(localX.Length(), localZ.Length());
 
         halfWidth = std::abs(cylinder->halfHeight) * localY.Length();
 
-        geometryValid =std::isfinite(worldPosition.x) &&std::isfinite(worldPosition.y) &&std::isfinite(worldPosition.z) &&std::isfinite(radius) &&std::isfinite(halfWidth) &&
+        geometryValid = std::isfinite(worldPosition.x) && std::isfinite(worldPosition.y) && std::isfinite(worldPosition.z) && std::isfinite(radius) && std::isfinite(halfWidth) &&
             radius > 0.0f &&
             halfWidth > 0.0f &&
             axleAxis.LengthSquared() > 0.0f;
@@ -109,7 +108,7 @@ namespace qmec::game
             grounded = false;
 
         return geometryValid;
-        
+
     }
 
     bool WheelController::UpdateGroundContact() noexcept
@@ -156,7 +155,7 @@ namespace qmec::game
 
         const Vec3 suspensionDirection = rawSuspensionDirection / suspensionDirectionLength;
 
-        if (!suspensionAnchorInitialized_ ||anchorWheelEntity_ != wheelEntity ||anchorChassisEntity_ != chassisEntity)
+        if (!suspensionAnchorInitialized_ || anchorWheelEntity_ != wheelEntity || anchorChassisEntity_ != chassisEntity)
         {
             Mat4 chassisWorldInverse{};
 
@@ -230,30 +229,30 @@ namespace qmec::game
             const float normalLength = rawNormal.Length();
             const float axisZLength = rawAxisZ.Length();
 
-            if (axisXLength <= directionTolerance ||normalLength <= directionTolerance ||axisZLength <= directionTolerance)
+            if (axisXLength <= directionTolerance || normalLength <= directionTolerance || axisZLength <= directionTolerance)
                 continue;
 
-            const Vec3 planeCentre =planeWorld.TransformDirection(plane->centre) +scene->GetWorldPosition(groundEntity);
+            const Vec3 planeCentre = planeWorld.TransformDirection(plane->centre) + scene->GetWorldPosition(groundEntity);
 
             const Vec3 planeAxisX = rawAxisX / axisXLength;
             const Vec3 planeNormal = rawNormal / normalLength;
             const Vec3 planeAxisZ = rawAxisZ / axisZLength;
 
-            const float planeHalfWidth =std::abs(plane->halfWidthX) * axisXLength;
+            const float planeHalfWidth = std::abs(plane->halfWidthX) * axisXLength;
 
-            const float planeHalfLength =std::abs(plane->halfLengthZ) * axisZLength;
+            const float planeHalfLength = std::abs(plane->halfLengthZ) * axisZLength;
 
-            const float rayDenominator =Dot(suspensionDirection, planeNormal);
+            const float rayDenominator = Dot(suspensionDirection, planeNormal);
 
             if (std::abs(rayDenominator) <= directionTolerance)
                 continue;
 
-            const float rayDistance =Dot(planeCentre - suspensionAnchorWorld, planeNormal) /rayDenominator;
+            const float rayDistance = Dot(planeCentre - suspensionAnchorWorld, planeNormal) / rayDenominator;
 
-            if (rayDistance < 0.0f ||rayDistance > maximumRayDistance ||rayDistance >= bestRayDistance)
+            if (rayDistance < 0.0f || rayDistance > maximumRayDistance || rayDistance >= bestRayDistance)
                 continue;
 
-            const Vec3 planePoint =suspensionAnchorWorld + suspensionDirection * rayDistance;
+            const Vec3 planePoint = suspensionAnchorWorld + suspensionDirection * rayDistance;
 
             const Vec3 planeOffset = planePoint - planeCentre;
 
@@ -285,9 +284,9 @@ namespace qmec::game
 
         const float suspensionLength = bestRayDistance - radius;
 
-        suspensionCompression =(std::clamp)(restLength - suspensionLength,0.0f,(std::max)(0.0f, maximumSuspensionTravel));
+        suspensionCompression = (std::clamp)(restLength - suspensionLength, 0.0f, (std::max)(0.0f, maximumSuspensionTravel));
 
-        moveWheelCenter(suspensionAnchorWorld +suspensionDirection * (std::clamp)(suspensionLength, 0.0f, restLength));
+        moveWheelCenter(suspensionAnchorWorld + suspensionDirection * (std::clamp)(suspensionLength, 0.0f, restLength));
 
         const Vec3 leverArm = groundContactPoint - chassisPosition;
 
@@ -297,45 +296,45 @@ namespace qmec::game
         const float safeSpringStiffness = (std::max)(0.0f, springStiffness);
         const float safeDampingRatio = (std::clamp)(dampingRatio, 0.0f, 2.0f);
         const float sprungMass = chasisRigidbody->mass * 0.25f;
-        const float dampingCoefficient = 2.0f * safeDampingRatio *std::sqrt(safeSpringStiffness * sprungMass);
+        const float dampingCoefficient = 2.0f * safeDampingRatio * std::sqrt(safeSpringStiffness * sprungMass);
         const float springForce = safeSpringStiffness * suspensionCompression;
         const float dampingForce = dampingCoefficient * velocityAlongNormal;
 
         normalForce = (std::max)(0.0f, springForce - dampingForce);
         float staticMu = registry->GetComponent<RigidBodyComponent>(ground)->material.staticFriction;
         float dynamicMu = registry->GetComponent<RigidBodyComponent>(ground)->material.dynamicFriction;
-         maxStaticFriction = staticMu * normalForce * grip;
+        maxStaticFriction = staticMu * normalForce * grip;
         maxDynamicFriction = dynamicMu * normalForce * grip;
 
         if (!chasisRigidbody->isKinematic && chasisRigidbody->inverseMass > 0.0f && normalForce > 0.0f)
         {
-            chasisRigidbody->ApplyForceAtPoint(groundContactNormal * normalForce,leverArm);
+            chasisRigidbody->ApplyForceAtPoint(groundContactNormal * normalForce, leverArm);
         }
-      
+
         return true;
     }
 
-    void WheelController::ApplySteering(float targetAngle,float deltaTime,float steeringStrength)
+    void WheelController::ApplySteering(float targetAngle, float deltaTime, float steeringStrength)
     {
         if (wheelTransform_ == nullptr)
             return;
 
-        currentSteeringAngle = std::lerp(currentSteeringAngle,targetAngle,std::clamp(steeringStrength * deltaTime, 0.0f, 1.0f));
-        const Quat steering = Quat::FromAxisAngle({ 0.0f, 0.0f, 1.0f },std::numbers::pi_v<float> *currentSteeringAngle / 180.0f);
-      //  const Quat spin = Quat::FromAxisAngle({ 0.0f, 1.0f, 0.0f },wheelSpinAngle_);
-        wheelTransform_->rotation = (initialRotation * steering ).Normalized();
+        currentSteeringAngle = std::lerp(currentSteeringAngle, targetAngle, std::clamp(steeringStrength * deltaTime, 0.0f, 1.0f));
+        const Quat steering = Quat::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, std::numbers::pi_v<float> *currentSteeringAngle / 180.0f);
+        //  const Quat spin = Quat::FromAxisAngle({ 0.0f, 1.0f, 0.0f },wheelSpinAngle_);
+        wheelTransform_->rotation = (initialRotation * steering).Normalized();
     }
 
-    void WheelController::ApplyDriveTorque(float torque,float deltaTime,const Vec3& chassisWorldPosition,RigidBodyComponent& chassisBody) noexcept
+    void WheelController::ApplyDriveTorque(float torque, float deltaTime, const Vec3& chassisWorldPosition, RigidBodyComponent& chassisBody) noexcept
     {
-        if (wheelTransform_ == nullptr ||deltaTime <= 0.0f ||!std::isfinite(deltaTime) ||!std::isfinite(torque) ||chassisBody.isKinematic)
+        if (wheelTransform_ == nullptr || deltaTime <= 0.0f || !std::isfinite(deltaTime) || !std::isfinite(torque) || chassisBody.isKinematic)
         {
             return;
         }
 
         constexpr float minimumInertia = 1.0e-5f;
         const float safeInertia = (std::max)(angularInertia, minimumInertia);
-        const float brakeAngularChange = (std::min)(std::abs(angularVelocity),(std::max)(0.0f, brakeTorque) *deltaTime / safeInertia);
+        const float brakeAngularChange = (std::min)(std::abs(angularVelocity), (std::max)(0.0f, brakeTorque) * deltaTime / safeInertia);
 
         if (brakeAngularChange > 0.0f)
         {
@@ -354,15 +353,15 @@ namespace qmec::game
 
 
         wheelSpinAngle_ += angularVelocity * deltaTime;
-        const Quat steering = Quat::FromAxisAngle({ 0.0f,0.0f, 1.0f },std::numbers::pi_v<float> *currentSteeringAngle / 180.0f);
-        const Quat spin = Quat::FromAxisAngle({ 0.0f, 1.0f, 0.0f },wheelSpinAngle_);
+        const Quat steering = Quat::FromAxisAngle({ 0.0f,0.0f, 1.0f }, std::numbers::pi_v<float> *currentSteeringAngle / 180.0f);
+        const Quat spin = Quat::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, wheelSpinAngle_);
         wheelTransform_->rotation = (steering * initialRotation * spin).Normalized();
     }
 
     void WheelController::OnUpdate(const ScriptContext& context)
     {
-       // UpdateGroundContact();
-      //  ApplyTireForces(context.deltaTime);
+        // UpdateGroundContact();
+       //  ApplyTireForces(context.deltaTime);
     }
 
     void WheelController::ApplyTireForces(float deltaTime)
@@ -419,13 +418,8 @@ namespace qmec::game
                         longitudinalImpulse *= dynamicScale;
                         lateralImpulse *= dynamicScale;
                     }
-                   
+
                     const Vec3 tireImpulse = forward * longitudinalImpulse + lateral * lateralImpulse;
-                    const Vec3 appliedTorque = Cross(leverArm, tireImpulse / deltaTime);
-                    std::clog << "[Tire] wheel=" << wheelEntity.index
-                        << " leverArm=(" << leverArm.x << "," << leverArm.y << "," << leverArm.z << ")"
-                        << " tireForce=(" << (tireImpulse / deltaTime).x << "," << (tireImpulse / deltaTime).y << "," << (tireImpulse / deltaTime).z << ")"
-                        << " yawTorque=" << appliedTorque.y << '\n';
                     chasisRigidbody->ApplyForceAtPoint(tireImpulse / deltaTime, leverArm);
                     angularVelocity -= longitudinalImpulse * safeRadius / safeInertia;
                     const float totalSlip = std::sqrt(slipVelocity * slipVelocity + lateralSlipVelocity * lateralSlipVelocity);
@@ -440,5 +434,5 @@ namespace qmec::game
 
     }
 
-  
+
 }

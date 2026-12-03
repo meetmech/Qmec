@@ -1,7 +1,18 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(QMEC VERSION 0.1.0 LANGUAGES CXX)
+set(CMAKE_SYSTEM_VERSION "10.0.19041.0")
 
+set(CMAKE_RC_COMPILER
+    "C:/Program Files (x86)/Windows Kits/10/bin/10.0.19041.0/x64/rc.exe"
+    CACHE FILEPATH "Windows Resource Compiler" FORCE
+)
+
+set(CMAKE_MT
+    "C:/Program Files (x86)/Windows Kits/10/bin/10.0.19041.0/x64/mt.exe"
+    CACHE FILEPATH "Windows Manifest Tool" FORCE
+)
+
+project(QMEC VERSION 0.1.0 LANGUAGES CXX)
 include(FetchContent)
 
 FetchContent_Declare(
@@ -25,8 +36,11 @@ if(NOT WIN32)
 endif()
 
 set(QMEC_QT_ROOT "C:/Qt" CACHE PATH "Qt installation root")
+
 file(GLOB QMEC_QT_MSVC_PREFIXES LIST_DIRECTORIES TRUE
-    "${QMEC_QT_ROOT}/*/msvc2022_64")
+    "${QMEC_QT_ROOT}/*/msvc2022_64"
+)
+
 if(QMEC_QT_MSVC_PREFIXES)
     list(PREPEND CMAKE_PREFIX_PATH ${QMEC_QT_MSVC_PREFIXES})
 endif()
@@ -51,6 +65,7 @@ qt_add_executable(
 target_link_libraries(QMECEditor PRIVATE Qt6::Widgets)
 
 get_filename_component(QMEC_QT_PREFIX "${Qt6_DIR}/../../.." ABSOLUTE)
+
 find_program(QMEC_WINDEPLOYQT_EXECUTABLE
     NAMES windeployqt.exe
     PATHS "${QMEC_QT_PREFIX}/bin"
@@ -65,6 +80,10 @@ add_custom_command(TARGET QMECEditor POST_BUILD
     VERBATIM
 )
 
+# --------------------------------------------------
+# Third Party Libraries
+# --------------------------------------------------
+
 add_library(stb_image STATIC
     ThirdParty/stb/stb_image.cpp
 )
@@ -73,77 +92,120 @@ target_include_directories(stb_image
     PUBLIC ThirdParty/stb
 )
 
+# --------------------------------------------------
+# QMEC Engine Library
+# --------------------------------------------------
+
 add_library(QMEC STATIC
+
+    # Scripting
     Engine/Include/QMEC/Scripting/Script.h
     Engine/Source/Scripting/Script.cpp
+
+    # Platform
     Engine/Source/Platform/Windows/Win32Window.cpp
     Engine/Source/Platform/Windows/InputSystem.cpp
+
+    # Graphics
     Engine/Source/Graphics/Direct3D11/D3D11Renderer.cpp
     Engine/Include/QMEC/Graphics/Debug/DebugLine.h
     Engine/Include/QMEC/Graphics/Debug/DebugRenderer.h
     Engine/Source/Graphics/Debug/DebugRenderer.cpp
+    Engine/Source/Graphics/Direct3D11/D3D11MeshManager.cpp
+    Engine/Include/QMEC/Graphics/D3D11MeshManager.h
+    Engine/Include/QMEC/Graphics/PrimitiveMesh/PrimitiveMeshData.h
+
+    # Math
     Engine/Source/Math/Mat4.cpp
     Engine/Include/QMEC/Math/Mat3.h
     Engine/Source/Math/Quat.cpp
     Engine/Source/Math/Vec3.cpp
+
+    # Scene
     Engine/Source/Scene/Camera.cpp
-    Engine/Source/Assets/ImageData.cpp
-    Engine/Source/Assets/AssetManager.cpp
-    Engine/Source/ECS/Registry.cpp
-    "Engine/Include/QMEC/Input/MouseDelta.h"
-    "Engine/Include/QMEC/Input/InputSystem.h"
-    "Engine/Include/QMEC/Assets/ImageData.h"
-    Engine/Source/Graphics/Direct3D11/D3D11MeshManager.cpp
-    Engine/Source/Assets/AssetSystem.cpp
-    Engine/Include/QMEC/Graphics/PrimitiveMesh/PrimitiveMeshData.h
-    Engine/Include/QMEC/Graphics/D3D11MeshManager.h
-    Engine/Include/QMEC/Assets/AssetSystem.h
     Engine/Include/QMEC/Scene/Scene.h
     Engine/Source/Scene/Scene.cpp
-    Engine/Include/QMEC/Scene/Components/DirectionalLightComponent.h
-    Engine/Include/QMEC/Scene/Components/MaterialComponent.h
-    Engine/Include/QMEC/Scene/Components/NameComponent.h
+    Engine/Include/QMEC/Scene/SceneSerializer.h
+    Engine/Source/Scene/SceneSerializer.cpp
+
+    # ECS
+    Engine/Source/ECS/Registry.cpp
+
+    # Jobs
+    Engine/Include/QMEC/Jobs/JobSystem.h
+    Engine/Source/Jobs/JobSystem.cpp
+
+    # Input
+    Engine/Include/QMEC/Input/MouseDelta.h
+    Engine/Include/QMEC/Input/InputSystem.h
+
+    # Assets
+    Engine/Include/QMEC/Assets/ImageData.h
+    Engine/Source/Assets/ImageData.cpp
+    Engine/Source/Assets/AssetManager.cpp
+    Engine/Source/Assets/AssetSystem.cpp
+    Engine/Include/QMEC/Assets/AssetSystem.h
+
+    # Physics
     Engine/Include/QMEC/Physics/PhyscisWorld.h
-    Engine/Include/QMEC/Scene/Components/RigidBodyComponent.h
+    Engine/Source/Physics/PhysicsWorld.cpp
     Engine/Include/QMEC/Physics/AABB.h
     Engine/Include/QMEC/Physics/Collider/ColliderShapes.h
     Engine/Include/QMEC/Physics/Collider/WorldShapes.h
     Engine/Source/Physics/WorldShapes.cpp
+    Engine/Include/QMEC/Scene/Components/RigidBodyComponent.h
     Engine/Include/QMEC/Scene/Components/ColliderComponent.h
-    Engine/Shaders/MaterialTemplate.hlsl
-    Engine/Source/Physics/PhysicsWorld.cpp
     Engine/Include/QMEC/Physics/BroadPhase.h
-    Engine/Include/QMEC/Physics/NarrowPhase.h
-    
-    Engine/Include/QMEC/Physics/Solver/ContactSolver.h
     Engine/Source/Physics/BroadPhase.cpp
-    Engine/Include/QMEC/Physics/CollisionPair.h
+    Engine/Include/QMEC/Physics/NarrowPhase.h
     Engine/Source/Physics/NarrowPhase.cpp
+    Engine/Include/QMEC/Physics/CollisionPair.h
     Engine/Include/QMEC/Physics/ContactManifold.h
+    Engine/Include/QMEC/Physics/Solver/ContactSolver.h
     Engine/Source/Physics/ContactSolver.cpp
- "Engine/Include/QMEC/Scene/SceneSerializer.h" "Engine/Source/Scene/SceneSerializer.cpp" "Engine/Source/Physics/ConvexCollision.cpp" "Engine/Include/QMEC/Physics/ConvexCollision.h")
+    Engine/Source/Physics/ConvexCollision.cpp
+    Engine/Include/QMEC/Physics/ConvexCollision.h
 
-set_source_files_properties(Engine/Shaders/MaterialTemplate.hlsl PROPERTIES HEADER_FILE_ONLY TRUE)
+    # Components
+    Engine/Include/QMEC/Scene/Components/DirectionalLightComponent.h
+    Engine/Include/QMEC/Scene/Components/MaterialComponent.h
+    Engine/Include/QMEC/Scene/Components/NameComponent.h
+
+    # Shaders
+    Engine/Shaders/MaterialTemplate.hlsl
+)
+
+set_source_files_properties(
+    Engine/Shaders/MaterialTemplate.hlsl
+    PROPERTIES HEADER_FILE_ONLY TRUE
+)
 
 target_include_directories(QMEC
     PUBLIC Engine/Include
 )
 
-# Game-specific scripts live in Sandbox, not in the reusable engine library.
-# Both the editor (Play mode) and sandbox executable link this game module.
+# --------------------------------------------------
+# Game Module
+# --------------------------------------------------
+
 add_library(QMECGame STATIC
     Sandbox/Game/VehicleController.h
     Sandbox/Game/VehicleController.cpp
     Sandbox/Game/WheelController.h
     Sandbox/Game/WheelController.cpp
     Sandbox/Game/RegisterSandboxScripts.h
-    Sandbox/Game/RegisterSandboxScripts.cpp)
+    Sandbox/Game/RegisterSandboxScripts.cpp
+)
 
 target_include_directories(QMECGame
     PUBLIC Sandbox
 )
 
 target_link_libraries(QMECGame PUBLIC QMEC)
+
+# --------------------------------------------------
+# Engine Compile Definitions
+# --------------------------------------------------
 
 target_compile_definitions(QMEC PRIVATE
     UNICODE
@@ -152,6 +214,10 @@ target_compile_definitions(QMEC PRIVATE
     NOMINMAX
 )
 
+# --------------------------------------------------
+# Engine Dependencies
+# --------------------------------------------------
+
 target_link_libraries(QMEC PRIVATE
     nlohmann_json::nlohmann_json
     stb_image
@@ -159,52 +225,83 @@ target_link_libraries(QMEC PRIVATE
     d3d11
     dxgi
     d3dcompiler
-
 )
 
-target_link_libraries(QMECSandbox PRIVATE QMEC QMECGame)
-target_link_libraries(QMECEditor PRIVATE QMEC QMECGame)
+# --------------------------------------------------
+# Executable Dependencies
+# --------------------------------------------------
+
+target_link_libraries(QMECSandbox PRIVATE
+    QMEC
+    QMECGame
+)
+
+target_link_libraries(QMECEditor PRIVATE
+    QMEC
+    QMECGame
+)
+
+# --------------------------------------------------
+# Assets
+# --------------------------------------------------
 
 add_custom_target(QMECAssets
+
     COMMAND ${CMAKE_COMMAND} -E make_directory
         "$<TARGET_FILE_DIR:QMECSandbox>/Shaders"
+
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/Engine/Shaders/ColorTriangle.hlsl"
         "$<TARGET_FILE_DIR:QMECSandbox>/Shaders/ColorTriangle.hlsl"
+
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/Engine/Shaders/MaterialTemplate.hlsl"
         "$<TARGET_FILE_DIR:QMECSandbox>/Shaders/MaterialTemplate.hlsl"
+
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/Engine/Shaders/DebugLines.hlsl"
         "$<TARGET_FILE_DIR:QMECSandbox>/Shaders/DebugLines.hlsl"
+
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/Engine/Shaders/PostProcess.hlsl"
         "$<TARGET_FILE_DIR:QMECSandbox>/Shaders/PostProcess.hlsl"
+
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/Assets"
         "$<TARGET_FILE_DIR:QMECSandbox>/Assets"
+
     COMMAND ${CMAKE_COMMAND} -E make_directory
         "$<TARGET_FILE_DIR:QMECEditor>/Shaders"
+
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/Engine/Shaders/ColorTriangle.hlsl"
         "$<TARGET_FILE_DIR:QMECEditor>/Shaders/ColorTriangle.hlsl"
+
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/Engine/Shaders/MaterialTemplate.hlsl"
         "$<TARGET_FILE_DIR:QMECEditor>/Shaders/MaterialTemplate.hlsl"
+
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/Engine/Shaders/DebugLines.hlsl"
         "$<TARGET_FILE_DIR:QMECEditor>/Shaders/DebugLines.hlsl"
+
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/Engine/Shaders/PostProcess.hlsl"
         "$<TARGET_FILE_DIR:QMECEditor>/Shaders/PostProcess.hlsl"
+
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/Assets"
         "$<TARGET_FILE_DIR:QMECEditor>/Assets"
+
     VERBATIM
 )
 
 add_dependencies(QMECSandbox QMECAssets)
 add_dependencies(QMECEditor QMECAssets)
+
+# --------------------------------------------------
+# Visual Studio Debugger Working Directories
+# --------------------------------------------------
 
 set_property(TARGET QMECSandbox PROPERTY
     VS_DEBUGGER_WORKING_DIRECTORY
@@ -216,11 +313,27 @@ set_property(TARGET QMECEditor PROPERTY
     "$<TARGET_FILE_DIR:QMECEditor>"
 )
 
-if(MSVC)
-    target_compile_options(stb_image PRIVATE /W0)
-    target_compile_options(QMEC PRIVATE /W4 /permissive-)
-    target_compile_options(QMECSandbox PRIVATE /W4 /permissive-)
-    target_compile_options(QMECEditor PRIVATE /W4 /permissive-)
-endif()
+# --------------------------------------------------
+# Compiler Options
+# --------------------------------------------------
 
-  
+if(MSVC)
+
+    target_compile_options(stb_image PRIVATE /W0)
+
+    target_compile_options(QMEC PRIVATE
+        /W4
+        /permissive-
+    )
+
+    target_compile_options(QMECSandbox PRIVATE
+        /W4
+        /permissive-
+    )
+
+    target_compile_options(QMECEditor PRIVATE
+        /W4
+        /permissive-
+    )
+
+endif()

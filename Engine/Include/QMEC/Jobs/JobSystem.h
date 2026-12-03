@@ -1,12 +1,12 @@
 #pragma once
-#include <thread>
-#include <mutex>
-#include <condition_variable>
-#include <queue>
-#include <functional>
-#include <vector>
 #include <atomic>
 #include <cstddef>
+#include <condition_variable>
+#include <functional>
+#include <mutex>
+#include <queue>
+#include <thread>
+#include <vector>
 
 namespace qmec::core
 {
@@ -20,28 +20,25 @@ namespace qmec::core
 		JobSystem(const JobSystem&) = delete;
 		JobSystem operator=(const JobSystem&) = delete;
 
-		void Submit(std::function<void()>);
+		void Submit(std::function<void()> job);
 
 		void WaitIdle();
-		void ShutDown();
+		void Shutdown();
 
 		std::size_t GetWorkerCount() const noexcept;
 
 private:
-	using job = std::function<void()>;
+	using Job = std::function<void()>;
+
+	void WorkerLoop();
 
 	std::vector<std::thread> workers_;
-	std::mutex lock_;
-	std::condition_variable condition_;
-	std::condition_variable idle_;
-	std::atomic<std::size_t> outstandingJobs_{ 0 };
+	std::queue<Job> jobQueue_;
 	std::mutex queueMutex_;
+	std::condition_variable condition_;
+	std::atomic<std::size_t> outstandingJobs_{ 0 };
 	std::mutex idleMutex_;
-
-	void workerLoop();
-
+	std::condition_variable idleCondition_;
 	bool stopping_ = false;
-
-
-};
+	};
 }

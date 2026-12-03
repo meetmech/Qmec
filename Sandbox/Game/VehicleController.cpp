@@ -6,8 +6,6 @@
 #include "QMEC/Scene/Scene.h"
 #include <algorithm>
 #include <numbers>
-#include <cstdint>
-#include <iostream>
 #include <cmath>
 
 namespace qmec::game
@@ -15,9 +13,9 @@ namespace qmec::game
 
     void VehicleController::OnCreate(const ScriptContext& context)
     {
-         registry = &context.scene.GetRegistry();
+        registry = &context.scene.GetRegistry();
 
-        frontLeftState.Initialize(context, frontLeftWheel,context.entity);
+        frontLeftState.Initialize(context, frontLeftWheel, context.entity);
         frontRightState.Initialize(context, frontRightWheel, context.entity);
         rearLeftState.Initialize(context, rearLeftWheel, context.entity);
         rearRightState.Initialize(context, rearRightWheel, context.entity);
@@ -38,7 +36,7 @@ namespace qmec::game
 
     void VehicleController::OnUpdate(const ScriptContext& context)
     {
-        
+
         auto* chassisBody = registry->GetComponent<RigidBodyComponent>(context.entity);
         if (chassisBody == nullptr || chassisBody->isKinematic || chassisBody->inverseMass <= 0.0f)
         {
@@ -84,18 +82,18 @@ namespace qmec::game
         const auto applyWheelMotion = [&](WheelController& wheel, Entity wheelEntity)
             {
                 const float targetAngle = std::clamp(steeringInput_ * 25.0f, -25.0f, 25.0f);
-                wheel.UpdateInertiaRotation( context.deltaTime, longitudinalSpeed);
+                wheel.UpdateInertiaRotation(context.deltaTime, longitudinalSpeed);
             };
 
         const auto applyWheelDrive = [&](WheelController& wheel, Entity wheelEntity)
             {
-               // wheel.ApplyDriveTorque(wheel.motorTorque,context.deltaTime,chassisWorldPosition,*chassisBody);
+                // wheel.ApplyDriveTorque(wheel.motorTorque,context.deltaTime,chassisWorldPosition,*chassisBody);
             };
 
         const auto applyWheelSteering = [&](WheelController& wheel, Entity wheelEntity)
             {
-                const float targetAngle = std::clamp(steeringInput_ * 25.0f,-25.0f,25.0f);
-                wheel.ApplySteering(targetAngle, context.deltaTime,steeringStrength);
+                const float targetAngle = std::clamp(steeringInput_ * 25.0f, -25.0f, 25.0f);
+                wheel.ApplySteering(targetAngle, context.deltaTime, steeringStrength);
             };
 
         applyWheelMotion(frontLeftState, frontLeftWheel);
@@ -117,49 +115,9 @@ namespace qmec::game
         rearLeftState.UpdateGroundContact();
         rearRightState.UpdateGroundContact();
         frontLeftState.ApplyTireForces(context.deltaTime);
-        std::clog << "after FL: angVel.y=" << chassisBody->angularVelocity.y << '\n';
         frontRightState.ApplyTireForces(context.deltaTime);
-        std::clog << "after FR: angVel.y=" << chassisBody->angularVelocity.y << '\n';
         rearLeftState.ApplyTireForces(context.deltaTime);
-        std::clog << "after RL: angVel.y=" << chassisBody->angularVelocity.y << '\n';
         rearRightState.ApplyTireForces(context.deltaTime);
-        std::clog << "after RR: angVel.y=" << chassisBody->angularVelocity.y << '\n';
-        // Steering angle actually reached
-        std::clog << "steerAngle FL=" << frontLeftState.currentSteeringAngle
-            << " FR=" << frontRightState.currentSteeringAngle << '\n';
-
-        // Which way the front wheel is actually facing, in world space
-        Vec3 flForward = Cross(frontLeftState.axleAxis, frontLeftState.groundContactNormal);
-        std::clog << "FL forward=(" << flForward.x << "," << flForward.z << ")\n";
-
-        // Chassis's own current forward direction + yaw rate
-        Vec3 chassisForward = context.scene.GetWorldMatrix(context.entity).TransformDirection({ 1,0,0 });
-        std::clog << "chassis forward=(" << chassisForward.x << "," << chassisForward.z
-            << ") angVel.y=" << chassisBody->angularVelocity.y << '\n';
-
-
-#ifndef NDEBUG
-        static std::uint32_t diagnosticUpdateCount = 0U;
-        if (++diagnosticUpdateCount >= 60U)
-        {
-            diagnosticUpdateCount = 0U;
-            const float totalNormalForce = frontLeftState.normalForce + frontRightState.normalForce + rearLeftState.normalForce + rearRightState.normalForce;
-            constexpr float gravityMagnitude = 9.81f;
-
-            std::clog << "[Vehicle suspension] mass=" << chassisBody->mass
-                << " weight=" << chassisBody->mass * gravityMagnitude
-                << " support=" << totalNormalForce
-                << " | FL " << frontLeftState.grounded << ":" << frontLeftState.suspensionCompression
-                << ":" << frontLeftState.normalForce
-                << " FR " << frontRightState.grounded << ":" << frontRightState.suspensionCompression
-                << ":" << frontRightState.normalForce
-                << " RL " << rearLeftState.grounded << ":" << rearLeftState.suspensionCompression
-                << ":" << rearLeftState.normalForce
-                << " RR " << rearRightState.grounded << ":" << rearRightState.suspensionCompression
-                << ":" << rearRightState.normalForce << '\n';
-
-        }
-#endif
     }
 
     void VehicleController::ReadInput() noexcept
@@ -192,7 +150,7 @@ namespace qmec::game
 
             if (rpm <= b.rpm)
             {
-                const float t =(rpm - a.rpm) / (b.rpm - a.rpm);
+                const float t = (rpm - a.rpm) / (b.rpm - a.rpm);
 
                 return a.torque + t * (b.torque - a.torque);
             }
@@ -201,7 +159,7 @@ namespace qmec::game
         return 0.0f;
     }
 
-    void VehicleController::ApplyThrottle(qmec::scene::components::RigidBodyComponent& ,float deltaTime) noexcept
+    void VehicleController::ApplyThrottle(qmec::scene::components::RigidBodyComponent&, float deltaTime) noexcept
     {
         const float availableTorque = SampleTorqueCurve(engine, engine.rpm);
         const float engineTorque = availableTorque * engine.throttle;
@@ -211,12 +169,12 @@ namespace qmec::game
             const float netTorque = engineTorque - engine.frictionTorque;
             const float angularAcceleration = netTorque / engine.rotationalInertia;
             const float rpmChange = angularAcceleration * deltaTime * (60.0f / (2.0f * std::numbers::pi_v<float>));
-            engine.rpm = std::clamp(engine.rpm + rpmChange,0.0f,engine.maxRPM);
+            engine.rpm = std::clamp(engine.rpm + rpmChange, 0.0f, engine.maxRPM);
             return;
         }
         const float gearRatio = drivetrain.gearRatios[drivetrain.currentGearRatio];
         const float totalGearRatio = gearRatio * drivetrain.finalDriveRatio;
-        const float totalWheelTorque = engineTorque* totalGearRatio* drivetrain.efficiency;
+        const float totalWheelTorque = engineTorque * totalGearRatio * drivetrain.efficiency;
         const float drivenWheelCount = engine.AWD ? 4.0f : 2.0f;
         const float torquePerDrivenWheel = totalWheelTorque / drivenWheelCount;
         if (!engine.AWD)
