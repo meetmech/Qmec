@@ -10,8 +10,7 @@ namespace qmec::assets
     class AssetSystem
     {
     public:
-        AssetSystem(AssetManager& assetManager,D3D11MeshManager& gpuMeshManager): assetManager_(assetManager),
-                                                                                gpuMeshManager_(gpuMeshManager)
+        AssetSystem(AssetManager& assetManager,D3D11MeshManager& gpuMeshManager): assetManager_(assetManager),gpuMeshManager_(gpuMeshManager)
         {
         }
 

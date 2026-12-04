@@ -79,8 +79,7 @@ namespace qmec::scene
     Mat4 Scene::GetWorldMatrix(Entity entity) const noexcept
     {
         WorldTransformData worldTransform{};
-        if (!BuildWorldTransform(
-            registry_, entity, registry_.GetLivingEntityCount(), worldTransform))
+        if (!BuildWorldTransform(registry_, entity, registry_.GetLivingEntityCount(), worldTransform))
         {
             return Mat4::Identity();
         }

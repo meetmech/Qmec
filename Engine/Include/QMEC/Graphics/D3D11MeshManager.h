@@ -15,8 +15,7 @@ namespace qmec::graphics
     class D3D11MeshManager
     {
     public:
-        explicit D3D11MeshManager(
-            Microsoft::WRL::ComPtr<ID3D11Device> device);
+        explicit D3D11MeshManager(Microsoft::WRL::ComPtr<ID3D11Device> device);
 
         bool CreateMesh(MeshHandle handle,const MeshData& meshData);
 
